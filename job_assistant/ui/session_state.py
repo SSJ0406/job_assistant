@@ -18,10 +18,12 @@ class ChatMessage(TypedDict):
 
 
 def initialize_session_state() -> None:
-    """Inicjalizuje historię rozmowy dla bieżącej sesji."""
+    """Inicjalizuje historię i stan uploadu dla bieżącej sesji."""
     # Sprawdzenie klucza zapobiega utracie rozmowy przy każdym ponownym wykonaniu skryptu.
     if "chat_messages" not in st.session_state:
         st.session_state.chat_messages = []
+    if "cv_upload_generation" not in st.session_state:
+        st.session_state.cv_upload_generation = 0
 
 
 def get_chat_messages() -> list[ChatMessage]:

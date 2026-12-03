@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from job_assistant.agents.answer_agent import create_answer_agent
+from job_assistant.agents.cv_agent import create_cv_agent
 from job_assistant.agents.factory import AssistantFactory
 from job_assistant.app_settings import load_settings
 from job_assistant.workflows.diagram import export_graph_diagram
@@ -14,10 +15,15 @@ from job_assistant.workflows.graph import AgentWorkflow
 
 
 def create_workflow():
-    """Buduje graf jednego Answer Agenta bez wywołania modelu."""
+    """Buduje graf Answer Agenta i CV Agenta bez wywołania modelu."""
     # Ta sama fabryka zapewnia zgodność diagramu z grafem używanym przez aplikację.
     factory = AssistantFactory(settings=load_settings())
-    return AgentWorkflow(create_answer_agent(factory))
+    answer_agent = create_answer_agent(factory)
+    cv_agent = create_cv_agent(factory)
+    return AgentWorkflow(
+        agent=answer_agent,
+        cv_agent=cv_agent,
+    )
 
 
 def main(argv=None):

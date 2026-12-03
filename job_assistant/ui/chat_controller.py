@@ -11,15 +11,26 @@ from job_assistant.workflows.graph import AgentWorkflow
 LOGGER = logging.getLogger(__name__)
 
 
-def handle_user_input(workflow: AgentWorkflow, prompt: str) -> None:
+def handle_user_input(
+    workflow: AgentWorkflow,
+    prompt: str,
+    mode: str = "general",
+    attachment_text: str | None = None,
+) -> None:
     """Wywołuje przepływ i dopisuje wiadomość użytkownika oraz odpowiedź."""
-    # Interfejs przekazuje pytanie do przepływu, bo to on uruchamia Answer Agenta.
+    # Interfejs wybiera tryb, a przepływ kieruje pytanie do właściwego agenta.
     chat_messages = get_chat_messages()
     # Przepływ dostaje wcześniejsze wpisy, bo bieżące pytanie przekazujemy osobno.
     previous_history = list(chat_messages)
     chat_messages.append({"role": "user", "content": prompt})
     try:
-        result = workflow.invoke(query=prompt, history=previous_history)
+        workflow_query = prompt
+        if attachment_text:
+            workflow_query += "\n\nTreść załączonego dokumentu:\n" + attachment_text
+        invoke_options = {"query": workflow_query, "history": previous_history}
+        if mode != "general":
+            invoke_options["mode"] = mode
+        result = workflow.invoke(**invoke_options)
         # Jedno ostrzeżenie zachowuje dotychczasowy format wpisu w historii.
         chat_messages.append({
             "role": "assistant",

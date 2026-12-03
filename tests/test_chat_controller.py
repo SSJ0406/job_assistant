@@ -18,10 +18,10 @@ class ChatControllerTests(unittest.TestCase):
             session_state=SimpleNamespace(chat_messages=self.chat_messages)
         )
 
-    def handle_input(self, workflow, prompt="Nowe pytanie"):
+    def handle_input(self, workflow, prompt="Nowe pytanie", attachment_text=None):
         # Atrapa omija zależność od aktywnego kontekstu Streamlit podczas testów.
         with patch("job_assistant.ui.session_state.st", self.streamlit_mock):
-            handle_user_input(workflow, prompt)
+            handle_user_input(workflow, prompt, attachment_text=attachment_text)
 
     # Chroni przekazywanie poprzedniej historii i zachowanie metadanych odpowiedzi.
     def test_successful_response_uses_previous_history_and_stores_trace(self):
@@ -50,6 +50,22 @@ class ChatControllerTests(unittest.TestCase):
                 },
             ],
         )
+
+    def test_attachment_is_sent_to_workflow_but_not_saved_in_chat_history(self):
+        workflow = Mock(spec=AgentWorkflow)
+        workflow.invoke.return_value = {"answer": "Analiza gotowa", "warnings": []}
+        document_text = "Doświadczenie: Python developer"
+
+        self.handle_input(workflow, attachment_text=document_text)
+
+        call = workflow.invoke.call_args.kwargs
+        self.assertIn(document_text, call["query"])
+        self.assertEqual(
+            call["history"],
+            [{"role": "assistant", "content": "Poprzednia odpowiedź"}],
+        )
+        self.assertEqual(self.chat_messages[-2]["content"], "Nowe pytanie")
+        self.assertNotIn(document_text, str(self.chat_messages))
 
     # Odpowiedź domyślna utrzymuje czytelny komunikat przy niepełnym wyniku przepływu.
     def test_missing_answer_uses_existing_default_response(self):
